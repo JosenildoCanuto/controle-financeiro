@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador de Precificação Agrícola</title>
+  <style>
+    :root {
+      --g900: #1b4332;
+      --g800: #1e5e3a;
+      --g700: #2d6a4f;
+      --g600: #40916c;
+      --g500: #52b788;
+      --g400: #74c69d;
+      --g200: #b7e4c7;
+      --g100: #d8f3dc;
+      --g50:  #f0faf4;
+      --red:  #c62828;
+      --shadow: rgba(27,67,50,0.10);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(155deg, #e6f4ec 0%, #f4fbf6 55%, #edf8f2 100%);
+      min-height: 100vh;
+      color: var(--g900);
+    }
+
+    /* ── Header ── */
+    .hdr {
+      background: linear-gradient(135deg, var(--g900) 0%, var(--g700) 100%);
+      color: #fff;
+      text-align: center;
+      padding: 30px 24px 26px;
+      box-shadow: 0 4px 24px rgba(27,67,50,.35);
+    }
+    .hdr-ico { font-size: 3rem; line-height: 1; margin-bottom: 10px; }
+    .hdr h1  { font-size: 1.8rem; font-weight: 700; letter-spacing: -.3px; }
+    .hdr p   { margin-top: 6px; opacity: .75; font-size: .9rem; }
+
+    /* ── Grid ── */
+    .wrap {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 26px 16px 52px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-areas:
+        "s1 s2"
+        "s3 s3"
+        "s4 s4";
+      gap: 18px;
+    }
+    @media (max-width: 720px) {
+      .wrap { grid-template-columns: 1fr; grid-template-areas: "s1""s2""s3""s4"; }
+    }
+    .sec1 { grid-area: s1; }
+    .sec2 { grid-area: s2; }
+    .sec3 { grid-area: s3; }
+    .sec4 { grid-area: s4; }
+
+    /* ── Card ── */
+    .card {
+      background: #fff;
+      border-radius: 14px;
+      border: 1px solid var(--g200);
+      box-shadow: 0 2px 18px var(--shadow);
+      overflow: hidden;
+    }
+    .ch {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 15px 20px 13px;
+      border-bottom: 1px solid var(--g100);
+      background: var(--g50);
+    }
+    .ch-ico {
+      width: 34px; height: 34px;
+      background: var(--g700);
+      color: #fff;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem; flex-shrink: 0;
+    }
+    .ch h2 { font-size: .93rem; font-weight: 600; color: var(--g800); flex: 1; }
+    .badge {
+      font-size: .7rem;
+      background: var(--g100);
+      color: var(--g700);
+      padding: 3px 9px;
+      border-radius: 20px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .cb { padding: 18px 20px 20px; }
+
+    /* ── Form ── */
+    .f { margin-bottom: 14px; }
+    .f:last-child { margin-bottom: 0; }
+    .f label {
+      display: block;
+      font-size: .81rem;
+      font-weight: 500;
+      color: var(--g700);
+      margin-bottom: 5px;
+    }
+    .frow { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .frow .f { margin-bottom: 0; }
+    .tax-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+    @media (max-width: 480px) { .tax-row { grid-template-columns: 1fr; } }
+
+    .iw { position: relative; }
+    .ipx {
+      position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+      font-size: .84rem; font-weight: 600; color: var(--g600); pointer-events: none;
+    }
+    .isx {
+      position: absolute; right: 11px; top: 50%; transform: translateY(-50%);
+      font-size: .84rem; font-weight: 600; color: var(--g600); pointer-events: none;
+    }
+    .iw.px input { padding-left: 32px; }
+    .iw.sx input { padding-right: 34px; }
+
+    input, select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1.5px solid #c8e6c9;
+      border-radius: 8px;
+      font-size: .92rem;
+      color: var(--g900);
+      background: #fafffe;
+      outline: none;
+      transition: border-color .18s, box-shadow .18s;
+    }
+    input::-webkit-outer-spin-button,
+    input::-webkit-inner-spin-button { -webkit-appearance: none; }
+    input { -moz-appearance: textfield; }
+    input:focus, select:focus {
+      border-color: var(--g500);
+      box-shadow: 0 0 0 3px rgba(82,183,136,.18);
+    }
+
+    /* ── Result cards ── */
+    .rgrid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--g100);
+    }
+    @media (max-width: 600px) { .rgrid { grid-template-columns: 1fr 1fr; } }
+
+    .rc {
+      border-radius: 10px;
+      padding: 16px 14px;
+      text-align: center;
+      border: 1.5px solid var(--g200);
+      background: var(--g50);
+    }
+    .rc.hl { background: var(--g800); border-color: var(--g800); }
+    .rl {
+      font-size: .7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .6px;
+      color: var(--g600);
+      margin-bottom: 8px;
+    }
+    .rc.hl .rl { color: rgba(255,255,255,.6); }
+    .rv {
+      font-size: 1.32rem;
+      font-weight: 700;
+      color: var(--g900);
+      line-height: 1.2;
+    }
+    .rc.hl .rv { color: #fff; }
+    .rv.pos { color: #1b5e20; }
+    .rv.neg { color: var(--red); }
+
+    /* ── Memory ── */
+    .mem { padding: 18px 20px 22px; }
+    .mem-title {
+      font-size: .88rem;
+      font-weight: 600;
+      color: var(--g800);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .mtbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .86rem;
+    }
+    .mtbl td {
+      padding: 7px 10px;
+      vertical-align: middle;
+    }
+    .mtbl td:last-child { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .r-sub   td { color: #555; }
+    .r-sub   td:first-child { padding-left: 24px; }
+    .r-total td { font-weight: 600; color: var(--g800); background: var(--g50); border-top: 1px solid var(--g100); border-bottom: 1px solid var(--g100); }
+    .r-grand td { font-weight: 700; color: #fff; background: var(--g800); padding-top: 9px; padding-bottom: 9px; }
+    .r-sp    td { height: 8px; }
+
+    .tag {
+      display: inline-block;
+      width: 20px; height: 17px;
+      line-height: 17px;
+      text-align: center;
+      border-radius: 4px;
+      font-size: .72rem;
+      font-weight: 700;
+      margin-right: 5px;
+    }
+    .tp { background: #e8f5e9; color: #2e7d32; }
+    .tm { background: #fce4ec; color: #880e4f; }
+    .te { background: #e3f2fd; color: #1565c0; }
+
+    footer {
+      text-align: center;
+      padding: 18px;
+      font-size: .77rem;
+      color: var(--g600);
+      opacity: .8;
+    }
+  </style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="hdr-ico">🌾</div>
+  <h1>Simulador de Precificação Agrícola</h1>
+  <p>Precifique com precisão — custos, margem de lucro e impostos atualizados em tempo real</p>
+</header>
+
+<div class="wrap">
+
+  <!-- Seção 1 -->
+  <div class="card sec1">
+    <div class="ch">
+      <div class="ch-ico">📦</div>
+      <h2>Seção 1 — Dados do Produto</h2>
+    </div>
+    <div class="cb">
+      <div class="f">
+        <label for="nomeProduto">Nome do Produto</label>
+        <input type="text" id="nomeProduto" placeholder="Ex: Milho, Soja, Fertilizante…">
+      </div>
+      <div class="f">
+        <label for="unidade">Unidade</label>
+        <select id="unidade">
+          <option>Litro</option>
+          <option selected>Kg</option>
+          <option>Saco</option>
+          <option>Unidade</option>
+          <option>Caixa</option>
+        </select>
+      </div>
+      <div class="f">
+        <label for="custoUnitario">Custo Unitário (R$)</label>
+        <div class="iw px">
+          <span class="ipx">R$</span>
+          <input type="number" id="custoUnitario" min="0" step="0.01" value="50.00">
+        </div>
+      </div>
+      <div class="frow">
+        <div class="f">
+          <label for="qtdComprada">Qtd. Comprada</label>
+          <input type="number" id="qtdComprada" min="0" step="1" value="1000">
+        </div>
+        <div class="f">
+          <label for="qtdVender">Qtd. a Vender</label>
+          <input type="number" id="qtdVender" min="0" step="1" value="1000">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Seção 2 -->
+  <div class="card sec2">
+    <div class="ch">
+      <div class="ch-ico">⚙️</div>
+      <h2>Seção 2 — Custos Operacionais</h2>
+      <span class="badge">% sobre custo</span>
+    </div>
+    <div class="cb">
+      <div class="f">
+        <label for="frete">🚛 Frete / Logística (%)</label>
+        <div class="iw sx">
+          <input type="number" id="frete" min="0" step="0.1" value="5">
+          <span class="isx">%</span>
+        </div>
+      </div>
+      <div class="f">
+        <label for="maoDeObra">👷 Mão de Obra (%)</label>
+        <div class="iw sx">
+          <input type="number" id="maoDeObra" min="0" step="0.1" value="3">
+          <span class="isx">%</span>
+        </div>
+      </div>
+      <div class="f">
+        <label for="margem">📈 Margem de Lucro Desejada (%)</label>
+        <div class="iw sx">
+          <input type="number" id="margem" min="0" step="0.1" value="20">
+          <span class="isx">%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Seção 3 -->
+  <div class="card sec3">
+    <div class="ch">
+      <div class="ch-ico">🏛️</div>
+      <h2>Seção 3 — Impostos</h2>
+      <span class="badge">% sobre subtotal</span>
+    </div>
+    <div class="cb">
+      <div class="tax-row">
+        <div class="f">
+          <label for="funrural">Funrural (%)</label>
+          <div class="iw sx">
+            <input type="number" id="funrural" min="0" step="0.1" value="1.5">
+            <span class="isx">%</span>
+          </div>
+        </div>
+        <div class="f">
+          <label for="icms">ICMS (%)</label>
+          <div class="iw sx">
+            <input type="number" id="icms" min="0" step="0.1" value="12">
+            <span class="isx">%</span>
+          </div>
+        </div>
+        <div class="f">
+          <label for="outros">Outros Impostos (%)</label>
+          <div class="iw sx">
+            <input type="number" id="outros" min="0" step="0.1" value="0">
+            <span class="isx">%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Seção 4 -->
+  <div class="card sec4">
+    <div class="ch">
+      <div class="ch-ico">📊</div>
+      <h2>Seção 4 — Resultado do Simulador</h2>
+      <span class="badge" id="badgeProduto">—</span>
+    </div>
+
+    <div class="rgrid">
+      <div class="rc hl">
+        <div class="rl">Preço de Venda Unit.</div>
+        <div class="rv" id="r-preco">R$ 0,00</div>
+      </div>
+      <div class="rc">
+        <div class="rl">Receita Total</div>
+        <div class="rv" id="r-receita">R$ 0,00</div>
+      </div>
+      <div class="rc">
+        <div class="rl">Lucro Líquido</div>
+        <div class="rv" id="r-lucro">R$ 0,00</div>
+      </div>
+      <div class="rc">
+        <div class="rl">Margem Real</div>
+        <div class="rv" id="r-margem">0,00%</div>
+      </div>
+    </div>
+
+    <div class="mem">
+      <div class="mem-title">🧮 Memória de Cálculo Detalhada</div>
+      <table class="mtbl">
+        <tbody id="memBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  Simulador de Precificação Agrícola · Os valores são estimativos e não constituem assessoria financeira ou tributária.
+</footer>
+
+<script>
+  const $ = id => document.getElementById(id);
+
+  function brl(v) {
+    if (!isFinite(v) || isNaN(v)) return '—';
+    return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  }
+  function pct(v) {
+    if (!isFinite(v) || isNaN(v)) return '—';
+    return v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
+  }
+  function n2(v) {
+    return v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function mkRow(type, tag, tagCls, label, value, isPercent) {
+    const tr = document.createElement('tr');
+    tr.className = type;
+    const val = isPercent ? pct(value) : brl(value);
+    const tg  = tag ? `<span class="tag ${tagCls}">${tag}</span>` : '';
+    tr.innerHTML = `<td>${tg}${label}</td><td>${val}</td>`;
+    return tr;
+  }
+  function mkSp() {
+    const tr = document.createElement('tr');
+    tr.className = 'r-sp';
+    tr.innerHTML = '<td colspan="2"></td>';
+    return tr;
+  }
+
+  function calc() {
+    const custoUn  = +($('custoUnitario').value) || 0;
+    const qtdC     = +($('qtdComprada').value)   || 0;
+    const qtdV     = +($('qtdVender').value)     || 0;
+    const fretePct = +($('frete').value)         || 0;
+    const maoPct   = +($('maoDeObra').value)     || 0;
+    const margemPct= +($('margem').value)        || 0;
+    const funPct   = +($('funrural').value)      || 0;
+    const icmsPct  = +($('icms').value)          || 0;
+    const outPct   = +($('outros').value)        || 0;
+    const nome     = $('nomeProduto').value.trim();
+    const und      = $('unidade').value;
+
+    /* ── Fórmulas ── */
+    const custoCompraTotal = custoUn * qtdC;
+    const custoEstoque     = custoUn * qtdV;
+    const cFrete           = custoEstoque * (fretePct / 100);
+    const cMao             = custoEstoque * (maoPct   / 100);
+    const custoOpTotal     = custoEstoque + cFrete + cMao;
+    const valorMargem      = custoOpTotal * (margemPct / 100);
+    const subtotal         = custoOpTotal + valorMargem;
+    const cFun             = subtotal * (funPct  / 100);
+    const cIcms            = subtotal * (icmsPct / 100);
+    const cOut             = subtotal * (outPct  / 100);
+    const impostos         = subtotal * ((funPct + icmsPct + outPct) / 100);
+    const receitaTotal     = subtotal + impostos;
+    const precoUnit        = qtdV > 0 ? receitaTotal / qtdV : 0;
+    const lucroLiquido     = valorMargem - impostos;
+    const margemReal       = custoOpTotal > 0 ? (lucroLiquido / custoOpTotal) * 100 : 0;
+
+    /* ── Cards de resultado ── */
+    $('r-preco').textContent   = brl(precoUnit);
+    $('r-receita').textContent = brl(receitaTotal);
+
+    const llEl = $('r-lucro');
+    llEl.textContent = brl(lucroLiquido);
+    llEl.className   = 'rv ' + (lucroLiquido >= 0 ? 'pos' : 'neg');
+
+    const mrEl = $('r-margem');
+    mrEl.textContent = pct(margemReal);
+    mrEl.className   = 'rv ' + (margemReal >= 0 ? 'pos' : 'neg');
+
+    $('badgeProduto').textContent = nome ? `${nome} · ${und}` : und;
+
+    /* ── Memória de cálculo ── */
+    const qc  = qtdC.toLocaleString('pt-BR');
+    const qv  = qtdV.toLocaleString('pt-BR');
+    const cu  = n2(custoUn);
+    const tb  = $('memBody');
+    tb.innerHTML = '';
+
+    tb.append(
+      mkRow('r-sub',   '',  '',   `Custo unitário × Qtd. comprada  (R$ ${cu} × ${qc} ${und})`, custoCompraTotal),
+      mkRow('r-total', '=', 'te', 'Custo de Compra Total', custoCompraTotal),
+      mkSp(),
+      mkRow('r-sub',   '',  '',   `Custo unitário × Qtd. a vender  (R$ ${cu} × ${qv} ${und})`, custoEstoque),
+      mkRow('r-total', '=', 'te', 'Custo do Estoque (a vender)', custoEstoque),
+      mkSp(),
+      mkRow('r-sub',   '+', 'tp', `Frete / Logística — ${fretePct}% sobre custo estoque`, cFrete),
+      mkRow('r-sub',   '+', 'tp', `Mão de Obra — ${maoPct}% sobre custo estoque`, cMao),
+      mkRow('r-total', '=', 'te', 'Custo Operacional Total', custoOpTotal),
+      mkSp(),
+      mkRow('r-sub',   '+', 'tp', `Margem de Lucro Desejada — ${margemPct}% sobre custo op.`, valorMargem),
+      mkRow('r-total', '=', 'te', 'Subtotal (antes dos impostos)', subtotal),
+      mkSp(),
+      mkRow('r-sub',   '+', 'tp', `Funrural — ${funPct}% sobre subtotal`, cFun),
+      mkRow('r-sub',   '+', 'tp', `ICMS — ${icmsPct}% sobre subtotal`, cIcms),
+      mkRow('r-sub',   '+', 'tp', `Outros Impostos — ${outPct}% sobre subtotal`, cOut),
+      mkRow('r-total', '=', 'te', 'Total de Impostos', impostos),
+      mkSp(),
+      mkRow('r-grand', '=', '',  `Receita Total  (Subtotal + Impostos)`, receitaTotal),
+      mkSp(),
+      mkRow('r-sub',   '=', 'te', `Lucro Líquido  (Margem − Impostos)`, lucroLiquido),
+      mkRow('r-sub',   '=', 'te', `Preço Unitário  (Receita ÷ ${qv} ${und})`, precoUnit),
+      mkRow('r-total', '=', 'te', 'Margem Real sobre Custo Operacional', margemReal, true),
+    );
+  }
+
+  document.querySelectorAll('input, select').forEach(el => el.addEventListener('input', calc));
+  calc();
+</script>
+</body>
+</html>
